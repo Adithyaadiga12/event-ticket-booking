@@ -1,5 +1,5 @@
 """Request and response bodies."""
-from datetime import datetime
+from datetime import date, datetime, time
 from typing import Annotated
 
 from pydantic import (
@@ -58,3 +58,32 @@ class EventOut(EventIn):
     model_config = ConfigDict(from_attributes=True)
 
     id: int
+
+
+class EventFilters(BaseModel):
+    """Search query parameters; every filter is optional and they combine with AND."""
+
+    name: str | None = None
+    venue: str | None = None
+    category: Category | None = None
+    date_from: date | datetime | None = None
+    date_to: date | datetime | None = None
+    price_min: float | None = Field(default=None, ge=0)
+    price_max: float | None = Field(default=None, ge=0)
+
+    @property
+    def starts_at_or_after(self) -> datetime | None:
+        return self._boundary(self.date_from, time.min)
+
+    @property
+    def starts_at_or_before(self) -> datetime | None:
+        # A bare date includes the whole of that day.
+        return self._boundary(self.date_to, time.max)
+
+    @staticmethod
+    def _boundary(value: date | datetime | None, time_of_day: time) -> datetime | None:
+        if value is None:
+            return None
+        if isinstance(value, datetime):
+            return as_utc_naive(value)
+        return datetime.combine(value, time_of_day)

@@ -6,7 +6,7 @@ from sqlalchemy.orm import Session
 from app.clock import utc_now
 from app.errors import DomainError, NotFound
 from app.models import Event
-from app.schemas import EventIn
+from app.schemas import EventFilters, EventIn
 
 
 def get_event(db: Session, event_id: int) -> Event:
@@ -19,6 +19,20 @@ def get_event(db: Session, event_id: int) -> Event:
 def list_upcoming(db: Session) -> list[Event]:
     query = select(Event).where(Event.date_time > utc_now()).order_by(Event.date_time)
     return list(db.scalars(query))
+
+
+def search_events(db: Session, filters: EventFilters) -> list[Event]:
+    candidates = (
+        (filters.name, lambda v: Event.name.icontains(v, autoescape=True)),
+        (filters.venue, lambda v: Event.venue.icontains(v, autoescape=True)),
+        (filters.category, lambda v: Event.category == v),
+        (filters.starts_at_or_after, lambda v: Event.date_time >= v),
+        (filters.starts_at_or_before, lambda v: Event.date_time <= v),
+        (filters.price_min, lambda v: Event.ticket_price >= v),
+        (filters.price_max, lambda v: Event.ticket_price <= v),
+    )
+    conditions = [build(value) for value, build in candidates if value not in (None, "")]
+    return list(db.scalars(select(Event).where(*conditions).order_by(Event.date_time)))
 
 
 def create_event(db: Session, data: EventIn) -> Event:
