@@ -2,6 +2,7 @@ import { Navigate, Route, Routes } from 'react-router-dom'
 import Navbar from './components/Navbar'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import AuthPage from './pages/AuthPage'
+import Bookings from './pages/Bookings'
 import Home from './pages/Home'
 
 function AppRoutes() {
@@ -24,6 +25,7 @@ function AppRoutes() {
       <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
         <Routes>
           <Route path="/" element={<Home />} />
+          <Route path="/bookings" element={<Bookings />} />
           <Route path="*" element={<Navigate to="/" replace />} />
         </Routes>
       </main>
