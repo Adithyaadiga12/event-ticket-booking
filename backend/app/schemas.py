@@ -104,4 +104,5 @@ class BookingOut(BaseModel):
     total_price: float
     booked_at: UtcDateTime
     status: BookingStatus
+    can_cancel: bool
     event: EventOut

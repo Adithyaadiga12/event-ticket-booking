@@ -5,6 +5,8 @@ from enum import StrEnum
 from sqlalchemy import ForeignKey
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
+from app.clock import has_started
+
 from app.database import Base
 
 
@@ -54,3 +56,7 @@ class Booking(Base):
     status: Mapped[str] = mapped_column(default=BookingStatus.CONFIRMED)
 
     event: Mapped[Event] = relationship(lazy="joined")
+
+    @property
+    def can_cancel(self) -> bool:
+        return self.status == BookingStatus.CONFIRMED and not has_started(self.event.date_time)
