@@ -5,6 +5,7 @@ from typing import Annotated
 from pydantic import (
     AfterValidator,
     BaseModel,
+    BeforeValidator,
     ConfigDict,
     EmailStr,
     Field,
@@ -80,14 +81,25 @@ class EventOut(EventIn):
     id: int
 
 
+def _parse_date_or_datetime(value: object) -> object:
+    """Decide by shape, so a midnight timestamp is not mistaken for a bare date."""
+    if not isinstance(value, str):
+        return value
+    parser = date if len(value) == len("YYYY-MM-DD") else datetime
+    return parser.fromisoformat(value)
+
+
+DateOrDateTime = Annotated[date | datetime, BeforeValidator(_parse_date_or_datetime)]
+
+
 class EventFilters(BaseModel):
     """Search query parameters; every filter is optional and they combine with AND."""
 
     name: str | None = None
     venue: str | None = None
     category: Category | None = None
-    date_from: date | datetime | None = None
-    date_to: date | datetime | None = None
+    date_from: DateOrDateTime | None = None
+    date_to: DateOrDateTime | None = None
     price_min: float | None = Field(default=None, ge=0)
     price_max: float | None = Field(default=None, ge=0)
 
