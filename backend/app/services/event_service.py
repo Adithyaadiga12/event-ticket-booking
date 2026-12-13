@@ -50,6 +50,15 @@ def update_event(db: Session, event_id: int, data: EventIn) -> Event:
     return event
 
 
+def add_seats(db: Session, event_id: int, seats: int) -> Event:
+    event = get_event(db, event_id)
+    # Increment in SQL so a booking made at the same moment is not overwritten.
+    event.seats_available = Event.seats_available + seats
+    db.commit()
+    db.refresh(event)
+    return event
+
+
 def delete_event(db: Session, event_id: int) -> None:
     event = get_event(db, event_id)
     if db.scalar(select(Booking.id).where(Booking.event_id == event_id).limit(1)):

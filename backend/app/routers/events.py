@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user, require_admin
-from app.schemas import EventFilters, EventIn, EventOut
+from app.schemas import EventFilters, EventIn, EventOut, SeatsIn
 from app.services import event_service
 
 router = APIRouter(
@@ -37,3 +37,8 @@ def update_event(event_id: int, body: EventIn, db: Session = Depends(get_db)):
 @router.delete("/{event_id}", status_code=204, dependencies=admin_only)
 def delete_event(event_id: int, db: Session = Depends(get_db)):
     event_service.delete_event(db, event_id)
+
+
+@router.post("/{event_id}/add-seats", response_model=EventOut, dependencies=admin_only)
+def add_seats(event_id: int, body: SeatsIn, db: Session = Depends(get_db)):
+    return event_service.add_seats(db, event_id, body.seats)

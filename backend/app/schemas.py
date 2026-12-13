@@ -106,3 +106,7 @@ class BookingOut(BaseModel):
     status: BookingStatus
     can_cancel: bool
     event: EventOut
+
+
+class SeatsIn(BaseModel):
+    seats: int = Field(strict=True, ge=1, le=1_000_000)
