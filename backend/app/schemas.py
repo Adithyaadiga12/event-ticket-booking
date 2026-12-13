@@ -44,7 +44,8 @@ class Token(BaseModel):
 
 
 class EventIn(BaseModel):
-    event_code: Text
+    # Upper-cased so "rock-01" and "ROCK-01" count as the same code.
+    event_code: Annotated[Text, AfterValidator(str.upper)]
     name: Text
     venue: Text
     category: Category

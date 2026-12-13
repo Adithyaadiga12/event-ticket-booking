@@ -1,9 +1,10 @@
 """Event management rules."""
 from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.clock import utc_now
-from app.errors import NotFound
+from app.errors import DomainError, NotFound
 from app.models import Event
 from app.schemas import EventIn
 
@@ -23,7 +24,7 @@ def list_upcoming(db: Session) -> list[Event]:
 def create_event(db: Session, data: EventIn) -> Event:
     event = Event(**data.model_dump())
     db.add(event)
-    db.commit()
+    _commit_unique_code(db, data.event_code)
     return event
 
 
@@ -31,10 +32,19 @@ def update_event(db: Session, event_id: int, data: EventIn) -> Event:
     event = get_event(db, event_id)
     for field, value in data.model_dump().items():
         setattr(event, field, value)
-    db.commit()
+    _commit_unique_code(db, data.event_code)
     return event
 
 
 def delete_event(db: Session, event_id: int) -> None:
     db.delete(get_event(db, event_id))
     db.commit()
+
+
+def _commit_unique_code(db: Session, event_code: str) -> None:
+    """Let the database enforce uniqueness, so concurrent requests cannot slip through."""
+    try:
+        db.commit()
+    except IntegrityError:
+        db.rollback()
+        raise DomainError(f"Event code '{event_code}' already exists")
