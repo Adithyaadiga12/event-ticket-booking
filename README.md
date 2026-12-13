@@ -279,36 +279,45 @@ I'm shipping, so it isn't in the repo.
 
 Every commit carries a `Co-authored-by: Claude` trailer.
 
-### What I did myself
+### Where the line was between me and the tool
 
-Wrote the spec. Read the test output at each step instead of taking "tests pass" on trust. Looked
-at the screenshots of the real UI. Ran the suite from a clean clone following my own README, to be
-sure the setup steps work on a machine that isn't the one it was built on.
+Being straight about this, because it matters more than looking good.
 
-_[Add anything you changed, rejected or asked it to redo.]_
+What was mine: the specification. The stack, the repo layout, every endpoint and its method, the
+business rules written out one by one, the TDD cycle I wanted followed, the commit format, and the
+order of work. That document is the first thing in `prompts/claude-session.md` and it is what the
+whole repo was built against. I also decided to spend a round purely on edge cases rather than on
+more features, which is where the four real defects came from.
+
+What was the tool's: essentially all of the implementation. I did not hand-write the application
+code or the tests. I read the pytest output at each red and green step and looked at the
+screenshots of the running UI, so I know the cycle was real and the app works — but that is
+review at the level of "does it do what I asked", not line-by-line authorship.
+
+I am not going to dress that up as more than it was.
 
 ### Reflection
 
 The job changed shape. Almost none of my time went on typing code; it went on deciding exactly
-what the thing should do and then checking that it did it. Writing the business rules out as a
-flat list before any code was the single best decision, because each rule turned into a named
-group of tests, and a rule I'd written vaguely showed up immediately as a test I couldn't phrase.
+what the thing should do. Writing the business rules out as a flat list before any code was the
+best decision I made, because each rule turned into a named group of tests, and the rules I had
+written vaguely were the ones that were hard to test.
 
-Two things I'll take away. First, the edge-case pass was worth more than the build itself — the
-admin takeover in the seed script was a genuine security hole, and nothing in my spec would have
-caught it, because I'd only thought about the happy path of "create an admin". Asking a second
-time, deliberately, with "what did I miss" as the whole question, found things that asking for
-features never would.
+The most useful single move was asking, after the backend was green, "now go find the cases I
+didn't specify". That pass found four things my spec would never have caught: 500s on
+out-of-range input, an admin account that could be claimed by registering the email before the
+seed script ran, a seeded password too short to log in with, and a dropped timezone on midnight
+search timestamps. Asking for features and asking "what did I miss" are different questions and
+produce different answers.
 
-Second, and less comfortable: code arrives much faster than understanding does. It's easy to end
-up with a green suite and a repo you can't defend. So I made a point of going back over the bits
-that carry the actual risk — the single-statement seat reservation that stops two people buying
-the last seat, the conditional update that stops one booking being cancelled twice and returning
-its seats twice, how the JWT gets turned into a user through FastAPI's dependencies, and the
-decision to return 409 rather than delete an event that people have already booked. Those are mine
-now, not just generated.
+The honest cost is the one I am still paying. Code arrived far faster than my understanding of it
+did, and a green test suite is not the same as a repo I can defend. Before I talk to anyone about
+this I want to be able to explain, without notes: the single-statement seat reservation that stops
+two people buying the last seat, the conditional update that stops one booking being cancelled
+twice and returning its seats twice, how a JWT becomes a `User` through FastAPI's dependency
+chain, and why an event with bookings returns 409 instead of being deleted. Those four are where
+the actual thinking in this repo lives.
 
-If I did it again I'd spend longer on the spec before writing anything, and I'd ask for the
-edge-case pass after each slice rather than saving it for the end.
-
-_[Your own view: anything that surprised you, or you'd do differently.]_
+What I would do differently: slow down. Run the edge-case pass after each slice instead of saving
+it for the end, and stop after each feature to read the code that was just written, rather than
+only the test result. Speed was never the constraint on this kata. Understanding was.
