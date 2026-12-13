@@ -4,8 +4,8 @@ from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
 
 from app.clock import utc_now
-from app.errors import DomainError, NotFound
-from app.models import Event
+from app.errors import Conflict, DomainError, NotFound
+from app.models import Booking, Event
 from app.schemas import EventFilters, EventIn
 
 
@@ -51,7 +51,10 @@ def update_event(db: Session, event_id: int, data: EventIn) -> Event:
 
 
 def delete_event(db: Session, event_id: int) -> None:
-    db.delete(get_event(db, event_id))
+    event = get_event(db, event_id)
+    if db.scalar(select(Booking.id).where(Booking.event_id == event_id).limit(1)):
+        raise Conflict("This event has bookings, so it cannot be deleted")
+    db.delete(event)
     db.commit()
 
 

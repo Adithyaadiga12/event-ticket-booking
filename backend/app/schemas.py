@@ -13,7 +13,7 @@ from pydantic import (
 )
 
 from app.clock import as_utc_naive
-from app.models import Category
+from app.models import BookingStatus, Category
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 # Accepted with any offset, stored as naive UTC, returned with an explicit "Z".
@@ -87,3 +87,21 @@ class EventFilters(BaseModel):
         if isinstance(value, datetime):
             return as_utc_naive(value)
         return datetime.combine(value, time_of_day)
+
+
+class BookingIn(BaseModel):
+    # strict: reject 1.5, "2" and true instead of silently converting them.
+    tickets: int = Field(strict=True, ge=1)
+
+
+class BookingOut(BaseModel):
+    model_config = ConfigDict(from_attributes=True)
+
+    id: int
+    user_id: int
+    event_id: int
+    tickets: int
+    total_price: float
+    booked_at: UtcDateTime
+    status: BookingStatus
+    event: EventOut
