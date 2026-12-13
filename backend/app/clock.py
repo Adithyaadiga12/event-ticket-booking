@@ -6,7 +6,10 @@ def as_utc_naive(value: datetime) -> datetime:
     """Convert to naive UTC. Values without an offset are assumed to be UTC."""
     if value.tzinfo is None:
         return value
-    return value.astimezone(timezone.utc).replace(tzinfo=None)
+    try:
+        return value.astimezone(timezone.utc).replace(tzinfo=None)
+    except OverflowError:
+        raise ValueError("Date is out of range")
 
 
 def utc_now() -> datetime:

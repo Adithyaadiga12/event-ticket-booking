@@ -10,10 +10,16 @@ from pydantic import (
     Field,
     PlainSerializer,
     StringConstraints,
+    field_validator,
+    model_validator,
 )
 
 from app.clock import as_utc_naive
 from app.models import BookingStatus, Category
+
+MAX_PASSWORD_BYTES = 72
+MAX_PRICE = 10_000_000
+MAX_COUNT = 1_000_000
 
 Text = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=200)]
 # Accepted with any offset, stored as naive UTC, returned with an explicit "Z".
@@ -27,7 +33,14 @@ UtcDateTime = Annotated[
 class Credentials(BaseModel):
     email: EmailStr
     # bcrypt only reads the first 72 bytes of a password.
-    password: str = Field(min_length=8, max_length=72)
+    password: str = Field(min_length=8)
+
+    @field_validator("password")
+    @classmethod
+    def fits_in_bcrypt(cls, value: str) -> str:
+        if len(value.encode()) > MAX_PASSWORD_BYTES:
+            raise ValueError(f"Password must be at most {MAX_PASSWORD_BYTES} bytes")
+        return value
 
 
 class UserOut(BaseModel):
@@ -50,8 +63,15 @@ class EventIn(BaseModel):
     venue: Text
     category: Category
     date_time: UtcDateTime
-    ticket_price: float = Field(ge=0, allow_inf_nan=False)
-    seats_available: int = Field(ge=0, le=1_000_000)
+    ticket_price: float = Field(ge=0, le=MAX_PRICE, allow_inf_nan=False)
+    seats_available: int = Field(ge=0, le=MAX_COUNT)
+
+    @field_validator("ticket_price")
+    @classmethod
+    def whole_paise(cls, value: float) -> float:
+        if round(value, 2) != value:
+            raise ValueError("Price can have at most two decimal places")
+        return value
 
 
 class EventOut(EventIn):
@@ -70,6 +90,16 @@ class EventFilters(BaseModel):
     date_to: date | datetime | None = None
     price_min: float | None = Field(default=None, ge=0)
     price_max: float | None = Field(default=None, ge=0)
+
+    @model_validator(mode="after")
+    def ranges_are_ordered(self):
+        low, high = self.price_min, self.price_max
+        if low is not None and high is not None and low > high:
+            raise ValueError("price_min must not be after price_max")
+        start, end = self.starts_at_or_after, self.starts_at_or_before
+        if start and end and start > end:
+            raise ValueError("date_from must not be after date_to")
+        return self
 
     @property
     def starts_at_or_after(self) -> datetime | None:
@@ -91,7 +121,7 @@ class EventFilters(BaseModel):
 
 class BookingIn(BaseModel):
     # strict: reject 1.5, "2" and true instead of silently converting them.
-    tickets: int = Field(strict=True, ge=1)
+    tickets: int = Field(strict=True, ge=1, le=MAX_COUNT)
 
 
 class BookingOut(BaseModel):
@@ -109,4 +139,4 @@ class BookingOut(BaseModel):
 
 
 class SeatsIn(BaseModel):
-    seats: int = Field(strict=True, ge=1, le=1_000_000)
+    seats: int = Field(strict=True, ge=1, le=MAX_COUNT)
