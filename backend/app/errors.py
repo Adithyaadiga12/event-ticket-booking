@@ -35,8 +35,11 @@ def register_error_handlers(app: FastAPI) -> None:
 
     @app.exception_handler(RequestValidationError)
     def handle_validation_error(_: Request, error: RequestValidationError):
-        messages = [
-            f"{'.'.join(str(part) for part in item['loc'][1:]) or 'request'}: {item['msg']}"
-            for item in error.errors()
-        ]
-        return JSONResponse({"detail": "; ".join(messages)}, status_code=400)
+        detail = "; ".join(_describe(item) for item in error.errors())
+        return JSONResponse({"detail": detail}, status_code=400)
+
+
+def _describe(item: dict) -> str:
+    field = ".".join(str(part) for part in item["loc"][1:])
+    message = item["msg"].removeprefix("Value error, ")
+    return f"{field}: {message}" if field else message
