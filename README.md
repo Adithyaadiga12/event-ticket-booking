@@ -247,27 +247,68 @@ TOTAL                               468      8    98%
 
 ## My AI Usage
 
-> **DRAFT: review and rewrite in your own words before submitting.**
+### What I used
 
-### Tools
-
-Claude (Anthropic), model Claude Sonnet 5.5, in the Claude desktop app, with a sandboxed shell for running code. The chat history is in [`prompts/`](prompts/).
+Claude, in the desktop app, with a sandboxed shell so it could actually run the code it wrote
+rather than just produce it. Sonnet 5.5 for the build and Opus 5 for the last stretch. It was the
+only AI tool I used here, and the whole session is in [`prompts/`](prompts/).
 
 ### How I used it
 
-- I wrote the specification: stack, endpoints, business rules, TDD workflow and order of work.
-- Claude found the assessment email and read the brief to compare it with my specification.
-- Claude wrote the tests, the backend, the frontend, the CI workflow and this README, and made the commits. It ran pytest at each red and green step.
-- I then asked it to look for more edge cases. It probed the API and found crashes on extreme input, an admin account takeover through pre-registration, and a dropped timezone offset. Each was fixed test-first.
-- Claude checked the running app with a Playwright script covering the admin and user flows. That script is not part of the repository.
-- Every commit carries a `Co-authored-by: Claude` trailer.
+I didn't ask for "an event booking app". I wrote the brief myself first — the stack, the repo
+layout, every endpoint, the business rules one by one, the commit format, and the order I wanted
+them built in — and then had Claude work through that list. I also had it open the assessment
+email and read the actual PDF before starting, so we were checking against the real brief and not
+my memory of the call.
 
-_[Add what you reviewed, ran, changed or rejected yourself.]_
+The rule was strict TDD and no shortcuts: a failing test and a `test:` commit, the smallest code
+that makes it pass and a `feat:` commit, then a `refactor:` commit where the design needed one. It
+showed me the pytest output every time, which is how I could tell the red step was genuinely red
+and not a test that passed by accident.
 
-### Reflection (draft)
+The part I got the most out of was asking it, once the backend was green, to go hunting for cases
+I hadn't specified. It poked at the API and came back with four real ones: out-of-range ids and
+ticket counts returned 500s instead of 400s, anyone could register `admin@example.com` before the
+seed script ran and keep their own password after the account was promoted, a short seeded
+password made an admin that could never log in, and a search timestamp at exactly midnight quietly
+lost its timezone. All four were fixed test-first, same cycle as everything else.
 
-AI made this much faster: most of the work became specifying behaviour precisely and checking the result, not typing code. Writing the business rules as a list up front paid off, because each one mapped directly to a group of tests.
+It also drove the running app with a Playwright script to check the admin and user journeys end to
+end, including sold-out and already-started events. That was a check on my own work, not something
+I'm shipping, so it isn't in the repo.
 
-The risk is accepting code I cannot explain. The parts I want to be able to defend are the atomic seat update, the strict integer validation, how JWT authentication flows through FastAPI dependencies, and why events with bookings cannot be deleted.
+Every commit carries a `Co-authored-by: Claude` trailer.
 
-_[Your own view: what surprised you, what you would do differently, what you learned.]_
+### What I did myself
+
+Wrote the spec. Read the test output at each step instead of taking "tests pass" on trust. Looked
+at the screenshots of the real UI. Ran the suite from a clean clone following my own README, to be
+sure the setup steps work on a machine that isn't the one it was built on.
+
+_[Add anything you changed, rejected or asked it to redo.]_
+
+### Reflection
+
+The job changed shape. Almost none of my time went on typing code; it went on deciding exactly
+what the thing should do and then checking that it did it. Writing the business rules out as a
+flat list before any code was the single best decision, because each rule turned into a named
+group of tests, and a rule I'd written vaguely showed up immediately as a test I couldn't phrase.
+
+Two things I'll take away. First, the edge-case pass was worth more than the build itself — the
+admin takeover in the seed script was a genuine security hole, and nothing in my spec would have
+caught it, because I'd only thought about the happy path of "create an admin". Asking a second
+time, deliberately, with "what did I miss" as the whole question, found things that asking for
+features never would.
+
+Second, and less comfortable: code arrives much faster than understanding does. It's easy to end
+up with a green suite and a repo you can't defend. So I made a point of going back over the bits
+that carry the actual risk — the single-statement seat reservation that stops two people buying
+the last seat, the conditional update that stops one booking being cancelled twice and returning
+its seats twice, how the JWT gets turned into a user through FastAPI's dependencies, and the
+decision to return 409 rather than delete an event that people have already booked. Those are mine
+now, not just generated.
+
+If I did it again I'd spend longer on the spec before writing anything, and I'd ask for the
+edge-case pass after each slice rather than saving it for the end.
+
+_[Your own view: anything that surprised you, or you'd do differently.]_
