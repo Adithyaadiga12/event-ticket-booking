@@ -1,3 +1,38 @@
+import { Navigate, Route, Routes } from 'react-router-dom'
+import Navbar from './components/Navbar'
+import { AuthProvider, useAuth } from './context/AuthContext'
+import AuthPage from './pages/AuthPage'
+
+function AppRoutes() {
+  const { user, loading } = useAuth()
+  if (loading) return <p className="p-8 text-slate-500">Loading…</p>
+
+  if (!user) {
+    return (
+      <Routes>
+        <Route path="/login" element={<AuthPage key="login" mode="login" />} />
+        <Route path="/register" element={<AuthPage key="register" mode="register" />} />
+        <Route path="*" element={<Navigate to="/login" replace />} />
+      </Routes>
+    )
+  }
+
+  return (
+    <div className="min-h-screen bg-slate-50 text-slate-900">
+      <Navbar />
+      <main className="mx-auto max-w-6xl space-y-6 px-4 py-6">
+        <Routes>
+          <Route path="*" element={<Navigate to="/" replace />} />
+        </Routes>
+      </main>
+    </div>
+  )
+}
+
 export default function App() {
-  return <h1 className="p-8 text-2xl font-bold">TicketHub</h1>
+  return (
+    <AuthProvider>
+      <AppRoutes />
+    </AuthProvider>
+  )
 }
