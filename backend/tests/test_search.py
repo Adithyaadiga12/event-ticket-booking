@@ -57,3 +57,11 @@ def test_search_rejects_malformed_dates_and_categories(client, user_headers):
 
 def test_search_requires_authentication(client):
     assert client.get("/api/events/search").status_code == 401
+
+
+def test_search_honours_the_offset_of_a_midnight_timestamp(client, create_event, user_headers):
+    # 20:00 UTC on 14 Feb is already 15 Feb in India.
+    create_event(event_code="IST", date_time="2031-02-14T20:00:00Z")
+
+    assert codes(client, user_headers, date_from="2031-02-15T00:00:00+05:30") == ["IST"]
+    assert codes(client, user_headers, date_to="2031-02-15T00:00:00+05:30") == []
