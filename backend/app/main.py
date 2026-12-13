@@ -5,7 +5,7 @@ from fastapi.middleware.cors import CORSMiddleware
 from app.core import config
 from app.database import create_session_factory
 from app.errors import register_error_handlers
-from app.routers import auth
+from app.routers import auth, events
 
 
 def create_app(database_url: str = config.DATABASE_URL) -> FastAPI:
@@ -20,6 +20,7 @@ def create_app(database_url: str = config.DATABASE_URL) -> FastAPI:
 
     register_error_handlers(app)
     app.include_router(auth.router)
+    app.include_router(events.router)
 
     @app.get("/api/health")
     def health():
