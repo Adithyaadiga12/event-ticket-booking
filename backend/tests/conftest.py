@@ -1,10 +1,13 @@
+import os
 from datetime import datetime, timedelta, timezone
+
+os.environ.setdefault("BCRYPT_ROUNDS", "4")  # cheap hashing keeps the suite fast
 
 import pytest
 from fastapi.testclient import TestClient
 
-from app.main import create_app
-from app.services.auth_service import register_user
+from app.main import create_app  # noqa: E402
+from app.services.auth_service import register_user  # noqa: E402
 
 
 @pytest.fixture

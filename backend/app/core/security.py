@@ -7,7 +7,9 @@ from passlib.context import CryptContext
 from app.core import config
 
 ALGORITHM = "HS256"
-_passwords = CryptContext(schemes=["bcrypt"], deprecated="auto")
+_passwords = CryptContext(
+    schemes=["bcrypt"], deprecated="auto", bcrypt__rounds=config.BCRYPT_ROUNDS
+)
 
 
 def hash_password(password: str) -> str:
