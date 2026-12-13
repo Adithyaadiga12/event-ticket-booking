@@ -11,6 +11,8 @@ class Base(DeclarativeBase):
 
 
 def create_session_factory(database_url: str) -> sessionmaker[Session]:
+    from app import models  # noqa: F401  (registers the tables on Base)
+
     engine = create_engine(database_url, connect_args={"check_same_thread": False})
     Base.metadata.create_all(engine)
     return sessionmaker(bind=engine, expire_on_commit=False)
