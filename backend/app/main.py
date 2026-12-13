@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 
 from app.core import config
 from app.database import create_session_factory
+from app.errors import register_error_handlers
+from app.routers import auth
 
 
 def create_app(database_url: str = config.DATABASE_URL) -> FastAPI:
@@ -15,6 +17,9 @@ def create_app(database_url: str = config.DATABASE_URL) -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+
+    register_error_handlers(app)
+    app.include_router(auth.router)
 
     @app.get("/api/health")
     def health():
